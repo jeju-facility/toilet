@@ -757,42 +757,42 @@ if (!roomId) {
 const LOG_URL = "https://script.google.com/macros/s/AKfycbyZb1C_7RI0gVb4NmTzRj0IS7f7Y7FouS-fYfcSkPgJdgHRn-zTN2zTm4MEHYs_vHGV/exec";
 
 function sendLog(type, cat) {
-  if (!LOG_URL.startsWith("https://script.google.com/")) {
-    return;
-  }
-
-  const body = new URLSearchParams({
+  const query = new URLSearchParams({
     type: type,
     room: roomId || "",
     cat: cat || "",
-    ua: navigator.userAgent.slice(0, 150)
-  });
+    t: Date.now()
+  }).toString();
 
-  try {
-    fetch(LOG_URL, {
-      method: "POST",
-      mode: "no-cors",
-      keepalive: true,
-      body: body
-    }).catch(function () {});
-  } catch (err) {
-    // 기록 실패해도 화면 이용에는 영향 없음
-  }
+  // 시험에 성공한 주소와 같은 GET 방식으로 전송
+  const img = new Image();
+  img.src = LOG_URL + "?" + query;
 }
 
 /* 페이지 열림 1건 기록 */
 sendLog("visit");
 
-/* 전화·웍스 버튼 클릭 기록 (카드 제목을 담당분야로 기록) */
+/* 전화·웍스 버튼 클릭 기록 */
 document.querySelectorAll(".call-button, .message-button").forEach(function (btn) {
-  btn.addEventListener("click", function () {
+  btn.addEventListener("click", function (e) {
     const card = btn.closest(".contact-card");
     const titleEl = card ? card.querySelector(".contact-title") : null;
     const cat = titleEl ? titleEl.textContent.trim() : "";
-    const type = btn.classList.contains("call-button") ? "call" : "message";
-    sendLog(type, cat);
+    const isCall = btn.classList.contains("call-button");
+
+    sendLog(isCall ? "call" : "message", cat);
+
+    // 웍스 버튼은 페이지가 바뀌므로 0.4초 뒤에 이동
+    if (!isCall) {
+      e.preventDefault();
+      const href = btn.href;
+      setTimeout(function () {
+        location.href = href;
+      }, 400);
+    }
   });
 });
+
 
 </script>
 
